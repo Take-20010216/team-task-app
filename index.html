@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#FF7A1A">
+<title>Vision Campus タスク</title>
+<style>
+  :root{
+    --orange:#FF7A1A;
+    --orange-soft:#FFF1E6;
+    --orange-light:#FFE3CC;
+    --ink:#222;
+    --sub:#888;
+    --line:#ECECEC;
+    --bg:#F6F7F9;
+    --card:#fff;
+    --blue:#2E8BFF;
+    --blue-soft:#E8F2FF;
+    --green:#2EB872;
+    --green-soft:#E6F7EE;
+    --gray-soft:#F0F0F0;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  .app{
+    max-width:480px;margin:0 auto;min-height:100vh;
+    background:var(--bg);position:relative;
+    padding-bottom:calc(72px + var(--safe-bottom));
+  }
+  /* ---------- header ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    background:#fff;
+    padding:calc(12px + var(--safe-top)) 18px 12px;
+    display:flex;align-items:center;gap:12px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    width:46px;height:46px;border-radius:14px;
+    background:linear-gradient(135deg,#FF8E2B,#FF6A00);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;line-height:1.05;font-weight:800;font-size:11px;
+    flex-shrink:0;box-shadow:0 4px 10px rgba(255,106,0,.25);
+  }
+  .topbar .title{font-weight:700;font-size:17px;flex:1;}
+  .topbar .title small{display:block;font-weight:500;font-size:12px;color:var(--sub);margin-top:2px;}
+  .icon-btn{
+    width:40px;height:40px;border-radius:50%;border:none;background:transparent;
+    display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;
+  }
+  .back-btn{font-size:24px;color:var(--ink);background:none;border:none;padding:0 4px 0 0;}
+  .topbar .save-link{color:var(--orange);font-weight:700;font-size:16px;background:none;border:none;}
+  /* ---------- content ---------- */
+  .screen{display:none;padding:16px 18px 0;}
+  .screen.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .greet{font-size:16px;font-weight:600;margin:6px 2px 18px;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px;}
+  .section-head h2{font-size:16px;font-weight:700;margin:0;}
+  .link{color:var(--orange);font-weight:700;font-size:14px;background:none;border:none;padding:0;}
+  /* ---------- task card ---------- */
+  .task{
+    background:var(--card);border-radius:16px;padding:14px 14px;margin-bottom:10px;
+    display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);
+    border:1px solid #F0F0F0;
+  }
+  .task.done{background:#FFF8F1;border-color:var(--orange-light);}
+  .check{
+    width:26px;height:26px;border-radius:50%;border:2px solid #D8D8D8;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;cursor:pointer;
+    transition:.15s;
+  }
+  .check.on{background:var(--orange);border-color:var(--orange);}
+  .task-body{flex:1;min-width:0;}
+  .task-name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .task-name.struck{text-decoration:line-through;color:#9a9a9a;}
+  .task-sub{font-size:12px;color:var(--sub);margin-top:3px;}
+  .badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:8px;white-space:nowrap;}
+  .b-doing{background:var(--blue-soft);color:var(--blue);}
+  .b-done{background:var(--green-soft);color:var(--green);}
+  .b-todo{background:var(--gray-soft);color:#999;}
+  .chev{color:#CFCFCF;font-size:18px;}
+  /* ---------- worktime card ---------- */
+  .worktime{
+    background:var(--card);border-radius:16px;padding:16px;margin:14px 0 8px;
+    display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,.04);
+    border:1px solid #F0F0F0;
+  }
+  .worktime .lbl{font-size:13px;color:var(--sub);}
+  .worktime .big{font-size:26px;font-weight:800;margin-top:2px;}
+  .worktime .big small{font-size:15px;font-weight:700;margin:0 2px;}
+  .clock{width:42px;height:42px;border-radius:50%;background:var(--orange-soft);display:flex;align-items:center;justify-content:center;font-size:20px;}
+  /* ---------- members strip ---------- */
+  .mstrip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;-webkit-overflow-scrolling:touch;}
+  .mstrip::-webkit-scrollbar{display:none;}
+  .mavatar{flex-shrink:0;width:64px;text-align:center;}
+  .ava{
+    width:48px;height:48px;border-radius:50%;margin:0 auto 5px;position:relative;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;
+  }
+  .ava .dot{position:absolute;right:0;bottom:2px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;}
+  .mavatar .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mavatar .ct{font-size:11px;color:var(--sub);}
+  /* ---------- form ---------- */
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:8px;}
+  .field .opt{color:var(--sub);font-weight:500;}
+  .field input[type=text],.field textarea,.field select,.field input[type=time]{
+    width:100%;border:1px solid #E2E2E2;background:#fff;border-radius:12px;
+    padding:14px;font-size:15px;font-family:inherit;color:var(--ink);
+  }
+  .field textarea{resize:none;min-height:88px;}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--orange);}
+  .counter{text-align:right;font-size:11px;color:var(--sub);margin-top:4px;}
+  .row2{display:flex;gap:12px;}
+  .row2 .field{flex:1;}
+  .cat-select{position:relative;}
+  .cat-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle;}
+  /* ---------- buttons ---------- */
+  .btn{
+    width:100%;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:700;
+    background:var(--orange);color:#fff;font-family:inherit;cursor:pointer;
+    box-shadow:0 4px 12px rgba(255,106,0,.28);
+  }
+  .btn:active{transform:scale(.99);}
+  .btn.ghost{background:#fff;color:var(--orange);border:1.5px solid var(--orange);box-shadow:none;}
+  .btn.danger{background:#fff;color:#E5484D;border:1.5px solid #F1C5C6;box-shadow:none;}
+  .btn-wrap{padding:20px 0 30px;}
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:2px 2px 16px;}
+  .tab{padding:10px 2px;font-size:14px;font-weight:600;color:var(--sub);border:none;background:none;position:relative;}
+  .tab.on{color:var(--orange);}
+  .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:var(--orange);}
+  /* member group */
+  .mgroup{margin-bottom:18px;}
+  .mgroup-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .mgroup-head .ava{width:34px;height:34px;font-size:14px;margin:0;}
+  .mgroup-head .nm{font-weight:700;font-size:15px;flex:1;}
+  .mgroup-head .ct{font-size:13px;color:var(--orange);font-weight:700;}
+  .mini-task{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #F4F4F4;}
+  .mini-task .mc{width:20px;height:20px;border-radius:50%;border:2px solid #DADADA;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;}
+  .mini-task .mc.on{background:var(--orange);border-color:var(--orange);}
+  .mini-task .mn{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mini-task .mn.struck{text-decoration:line-through;color:#9a9a9a;}
+  .mini-task .tm{font-size:12px;color:#BBB;}
+  /* empty */
+  .empty{text-align:center;color:var(--sub);font-size:14px;padding:40px 20px;}
+  .empty .em{font-size:40px;margin-bottom:10px;}
+  /* ---------- complete screen ---------- */
+  #screen-complete{padding:0;}
+  .celebrate{
+    min-height:calc(100vh - 72px - var(--safe-bottom));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:30px 24px;text-align:center;position:relative;overflow:hidden;
+  }
+  .confetti{position:absolute;top:0;left:0;width:100%;height:240px;pointer-events:none;}
+  .conf{position:absolute;width:9px;height:9px;border-radius:2px;opacity:.9;animation:drop linear infinite;}
+  @keyframes drop{0%{transform:translateY(-30px) rotate(0);opacity:1;}100%{transform:translateY(260px) rotate(360deg);opacity:0;}}
+  .celebrate h1{font-size:24px;font-weight:800;line-height:1.4;margin:10px 0 24px;}
+  .celebrate .tot-lbl{font-size:14px;color:var(--sub);}
+  .celebrate .tot{font-size:46px;font-weight:800;color:var(--orange);margin:4px 0 28px;}
+  .celebrate .tot small{font-size:22px;font-weight:700;margin:0 3px;}
+  .quote-card{
+    background:var(--orange-soft);border-radius:20px;padding:24px 22px;width:100%;
+    box-shadow:0 6px 18px rgba(255,122,26,.12);
+  }
+  .quote-card .qt-tag{font-size:13px;color:var(--sub);font-weight:600;margin-bottom:14px;}
+  .quote-card .qt-text{font-size:20px;font-weight:800;line-height:1.6;letter-spacing:.3px;}
+  .quote-card .qt-by{font-size:13px;color:var(--sub);margin-top:14px;}
+  .quote-card .btn{margin-top:20px;}
+  .qt-icon{font-size:18px;margin-left:6px;}
+  /* ---------- bottom nav ---------- */
+  .nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    max-width:480px;margin:0 auto;background:#fff;border-top:1px solid var(--line);
+    display:flex;padding:8px 0 calc(8px + var(--safe-bottom));
+  }
+  .nav button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#B5B5B5;font-size:11px;font-weight:600;font-family:inherit;}
+  .nav button .ni{font-size:21px;line-height:1;}
+  .nav button.on{color:var(--orange);}
+  /* ---------- sheet (member picker / hours) ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none;align-items:flex-end;}
+  .overlay.show{display:flex;animation:fade .2s;}
+  .sheet{background:#fff;width:100%;max-width:480px;margin:0 auto;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));animation:up .25s ease;}
+  @keyframes up{from{transform:translateY(100%);}to{transform:none;}}
+  .sheet h3{margin:4px 0 16px;font-size:17px;text-align:center;}
+  .sheet .grab{width:40px;height:5px;border-radius:3px;background:#E0E0E0;margin:0 auto 14px;}
+  .picker-item{display:flex;align-items:center;gap:12px;padding:12px 6px;border-radius:12px;}
+  .picker-item:active{background:var(--orange-soft);}
+  .picker-item .ava{width:40px;height:40px;font-size:16px;margin:0;}
+  .picker-item .pn{flex:1;font-weight:600;font-size:16px;}
+  .picker-item .pcheck{color:var(--orange);font-size:20px;font-weight:800;}
+  .hours-input{display:flex;align-items:center;gap:14px;justify-content:center;margin:10px 0 4px;}
+  .hours-input button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--orange);background:#fff;color:var(--orange);font-size:24px;font-weight:700;}
+  .hours-input .hv{font-size:34px;font-weight:800;min-width:120px;text-align:center;}
+  .hours-input .hv small{font-size:16px;color:var(--sub);margin-left:4px;}
+  .hint{text-align:center;font-size:12px;color:var(--sub);margin:12px 0 18px;}
+  /* settings */
+  .set-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #F0F0F0;border-radius:14px;padding:14px;margin-bottom:10px;}
+  .set-row .ava{width:38px;height:38px;font-size:15px;margin:0;}
+  .set-row .sn{flex:1;font-weight:600;}
+  .set-row .pcheck{color:var(--orange);font-size:20px;}
+  .set-title{font-size:13px;font-weight:700;color:var(--sub);margin:18px 2px 10px;}
+  .cat-pill{display:inline-flex;align-items:center;font-size:12px;color:#777;background:#F3F3F3;border-radius:8px;padding:3px 8px;margin-top:5px;}
+  .date-badge{font-weight:600;color:#9a9a9a;font-size:13px;}
+  /* ---------- stats ---------- */
+  .mchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;-webkit-overflow-scrolling:touch;}
+  .mchips::-webkit-scrollbar{display:none;}
+  .mchip{flex-shrink:0;display:flex;align-items:center;gap:7px;border:1.5px solid #E6E6E6;background:#fff;border-radius:999px;padding:5px 13px 5px 5px;font-size:13px;font-weight:600;color:#666;}
+  .mchip .ava{width:26px;height:26px;font-size:12px;margin:0;}
+  .mchip.on{border-color:var(--orange);background:var(--orange-soft);color:var(--orange);}
+  .stat-card{background:#fff;border:1px solid #F0F0F0;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .stat-top{display:flex;gap:12px;align-items:stretch;}
+  .stat-box{flex:1;text-align:center;padding:4px 0;}
+  .stat-box .v{font-size:24px;font-weight:800;color:var(--orange);line-height:1.1;}
+  .stat-box .v small{font-size:14px;font-weight:700;margin:0 2px;}
+  .stat-box .v.ink{color:var(--ink);}
+  .stat-box .l{font-size:12px;color:var(--sub);margin-top:5px;}
+  .stat-div{width:1px;background:#EEE;}
+  .cat-bars{margin-top:14px;border-top:1px solid #F3F3F3;padding-top:12px;}
+  .cat-bar-row{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:12px;}
+  .cat-bar-row .cn{width:78px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;}
+  .cat-bar-track{flex:1;height:8px;background:#F0F0F0;border-radius:4px;overflow:hidden;}
+  .cat-bar-fill{height:100%;border-radius:4px;}
+  .cat-bar-row .cv{width:50px;text-align:right;color:#888;flex-shrink:0;}
+  .section-label{font-size:14px;font-weight:700;margin:6px 2px 12px;}
+  .stat-date-grp{margin-bottom:14px;}
+  .stat-date-grp .dh{font-size:12px;font-weight:700;color:#999;margin:0 2px 7px;}
+  .stat-task{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #F2F2F2;border-radius:12px;padding:11px 12px;margin-bottom:7px;}
+  .stat-task .st-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .stat-task .st-n{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .stat-task .st-t{font-size:13px;font-weight:700;color:var(--orange);flex-shrink:0;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= TOP BAR ================= -->
+  <div class="topbar" id="topbar">
+    <button class="back-btn" id="backBtn" style="display:none" onclick="goBack()">‹</button>
+    <div class="brand" id="brandLogo">Vision<br>Campus</div>
+    <div class="title"><span id="topTitleText">今日</span></div>
+    <button class="save-link" id="saveLink" style="display:none" onclick="submitTask()">保存</button>
+    <button class="icon-btn" id="bellBtn">🔔</button>
+  </div>
+
+  <!-- ================= HOME ================= -->
+  <div class="screen active" id="screen-home">
+    <div class="greet" id="greet">おはようございます！</div>
+
+    <div class="section-head">
+      <h2>今日のタスク <span class="date-badge" id="homeDateBadge"></span></h2>
+      <button class="link" onclick="openAdd()">＋ 追加</button>
+    </div>
+    <div id="myTasks"></div>
+
+    <div class="worktime" onclick="checkComplete(true)">
+      <div>
+        <div class="lbl">本日の稼働時間（合計）</div>
+        <div class="big" id="myWorktime">0<small>時間</small>0<small>分</small></div>
+      </div>
+      <div class="clock">🕐</div>
+    </div>
+
+    <div class="section-head" style="margin-top:22px">
+      <h2>メンバーの今日のタスク状況</h2>
+      <button class="link" onclick="go('members')">すべて見る</button>
+    </div>
+    <div class="mstrip" id="memberStrip"></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- ================= ADD TASK ================= -->
+  <div class="screen" id="screen-add">
+    <div class="field">
+      <label>タスク名</label>
+      <input type="text" id="f-name" maxlength="50" placeholder="例）UIデザイン作成" oninput="updateCounter()">
+      <div class="counter"><span id="nameCount">0</span>/50</div>
+    </div>
+    <div class="field">
+      <label>内容 <span class="opt">（任意）</span></label>
+      <textarea id="f-content" placeholder="タスクの詳細を入力"></textarea>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>開始時間</label>
+        <input type="time" id="f-start" value="09:00">
+      </div>
+      <div class="field">
+        <label>終了時間（予定）</label>
+        <input type="time" id="f-end" value="12:00">
+      </div>
+    </div>
+    <div class="field">
+      <label>カテゴリ <span class="opt">（任意）</span></label>
+      <select id="f-cat">
+        <option value="">未設定</option>
+        <option value="デザイン">デザイン</option>
+        <option value="開発">開発</option>
+        <option value="設計">設計</option>
+        <option value="会議">会議</option>
+        <option value="テスト">テスト</option>
+        <option value="ドキュメント">ドキュメント</option>
+        <option value="その他">その他</option>
+      </select>
+    </div>
+    <div class="btn-wrap">
+      <button class="btn" onclick="submitTask()">保存する</button>
+      <div id="editExtra" style="display:none;margin-top:12px">
+        <button class="btn danger" onclick="deleteCurrent()">このタスクを削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MEMBERS ================= -->
+  <div class="screen" id="screen-members">
+    <div class="tabs">
+      <button class="tab on" data-range="today" onclick="setRange('today')">今日</button>
+      <button class="tab" data-range="week" onclick="setRange('week')">今週</button>
+      <button class="tab" data-range="all" onclick="setRange('all')">すべて</button>
+    </div>
+    <div id="memberList"></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- ================= STATS (集計) ================= -->
+  <div class="screen" id="screen-stats">
+    <div class="section-label">誰の集計を見る？</div>
+    <div class="mchips" id="statsMembers"></div>
+    <div class="tabs">
+      <button class="tab on" data-period="week" onclick="setPeriod('week')">今週</button>
+      <button class="tab" data-period="month" onclick="setPeriod('month')">今月</button>
+      <button class="tab" data-period="all" onclick="setPeriod('all')">全期間</button>
+    </div>
+    <div id="statsBody"></div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- ================= COMPLETE ================= -->
+  <div class="screen" id="screen-complete">
+    <div class="celebrate">
+      <div class="confetti" id="confetti"></div>
+      <div style="font-size:40px">🎉</div>
+      <h1>すべてのタスクが<br>完了しました！</h1>
+      <div class="tot-lbl">本日の総稼働時間</div>
+      <div class="tot" id="totWork">0<small>時間</small>0<small>分</small></div>
+      <div class="quote-card">
+        <div class="qt-tag">今日の名言<span class="qt-icon">✨</span></div>
+        <div class="qt-text" id="quoteText">—</div>
+        <div class="qt-by" id="quoteBy">—</div>
+        <button class="btn" onclick="showRandomQuote()">名言をランダムで表示 🔄</button>
+      </div>
+      <div style="height:16px"></div>
+      <button class="link" onclick="go('home')">ホームに戻る</button>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="screen" id="screen-settings">
+    <div class="set-title">あなたは誰ですか？（タップで切替）</div>
+    <div id="settingsMembers"></div>
+
+    <div class="set-title">データ</div>
+    <button class="btn ghost" onclick="showRandomQuoteAlert()" style="margin-bottom:10px">✨ 今日の名言を見る</button>
+    <button class="btn danger" onclick="resetToday()" style="margin-bottom:10px">今日のタスクをすべて削除</button>
+    <button class="btn danger" onclick="resetAll()">全データをリセット</button>
+    <div class="hint" style="margin-top:14px">データはこの端末内にのみ保存されます。<br>名言 <span id="quoteCount"></span>種類収録 📚</div>
+    <div style="height:30px"></div>
+  </div>
+
+  <!-- ================= BOTTOM NAV ================= -->
+  <div class="nav" id="nav">
+    <button class="on" data-nav="home" onclick="go('home')"><span class="ni">🏠</span>ホーム</button>
+    <button data-nav="stats" onclick="go('stats')"><span class="ni">📊</span>集計</button>
+    <button data-nav="members" onclick="go('members')"><span class="ni">👥</span>メンバー</button>
+    <button data-nav="settings" onclick="go('settings')"><span class="ni">⚙️</span>設定</button>
+  </div>
+</div>
+
+<!-- ================= OVERLAY: member picker ================= -->
+<div class="overlay" id="pickerOverlay" onclick="if(event.target===this)closePicker()">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>メンバーを選択</h3>
+    <div id="pickerList"></div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- ================= OVERLAY: hours input ================= -->
+<div class="overlay" id="hoursOverlay" onclick="if(event.target===this)closeHours()">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="hoursTitle">かかった時間は？</h3>
+    <div class="hours-input">
+      <button onclick="adjHours(-0.5)">−</button>
+      <div class="hv"><span id="hoursVal">1.0</span><small>時間</small></div>
+      <button onclick="adjHours(0.5)">＋</button>
+    </div>
+    <div class="hint">30分単位で調整できます</div>
+    <button class="btn" onclick="confirmHours()">完了にする</button>
+    <div style="height:8px"></div>
+    <button class="link" style="display:block;width:100%;text-align:center;padding:12px" onclick="closeHours()">キャンセル</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   メンバー定義
+============================================================ */
+const MEMBERS = [
+  {id:'take',  name:'たけ',     color:'#2EB872'},
+  {id:'yui',   name:'ゆいちゃん',color:'#FF7BA3'},
+  {id:'kane',  name:'かねちん',  color:'#8B5CF6'},
+  {id:'souta', name:'ソウタくん',color:'#F5A623'},
+  {id:'moriyama',name:'盛山さん',color:'#00B8C4'},
+  {id:'takeyama',name:'武山さん',color:'#FF5A5F'},
+];
+const CAT_COLORS = {'デザイン':'#FF7BA3','開発':'#3D7DFF','設計':'#8B5CF6','会議':'#F5A623','テスト':'#2EB872','ドキュメント':'#00B8C4','その他':'#999','':'#CCC'};
+
+/* ============================================================
+   名言（50種類） 進撃の巨人 / はじめの一歩 / ナルト / 偉人 ほか
+============================================================ */
+const QUOTES = [
+  // ---- 進撃の巨人 ----
+  {t:'戦わなければ勝てない。', by:'エレン・イェーガー', src:'進撃の巨人'},
+  {t:'何かを変えることのできる人間がいるとすれば、その人はきっと、大切なものを捨てることができる人だ。', by:'アルミン', src:'進撃の巨人'},
+  {t:'悔いの残らない方を、自分で選べ。', by:'リヴァイ', src:'進撃の巨人'},
+  {t:'この世界は残酷だ。そして、とても美しい。', by:'ミカサ', src:'進撃の巨人'},
+  {t:'進めッ！！！', by:'エルヴィン・スミス', src:'進撃の巨人'},
+  {t:'諦めんなよ。まだ終わってねぇだろ。', by:'リヴァイ', src:'進撃の巨人'},
+  {t:'犠牲なき変革など、得られはしない。', by:'ハンジ・ゾエ', src:'進撃の巨人'},
+  {t:'お前が決めろ。お前の心がどっちに動くか、よく見極めろ。', by:'リヴァイ', src:'進撃の巨人'},
+  // ---- はじめの一歩 ----
+  {t:'勝てば官軍というが、勝つのはいつも努力した奴だけだ。', by:'鴨川会長', src:'はじめの一歩'},
+  {t:'努力した者が全て報われるとは限らん。しかし、成功した者は皆すべからく努力しておる。', by:'鴨川会長', src:'はじめの一歩'},
+  {t:'人が見ていないところでがんばってこそ、本物だ。', by:'鷹村守', src:'はじめの一歩'},
+  {t:'強くなりたきゃ、自分を信じろ。', by:'幕之内一歩', src:'はじめの一歩'},
+  {t:'リングの上ではいつも一人ぼっちだ。', by:'宮田一郎', src:'はじめの一歩'},
+  {t:'ここで逃げたら、男じゃねぇ。', by:'青木勝', src:'はじめの一歩'},
+  // ---- ナルト ----
+  {t:'あきらめねぇ…これが俺の忍道だ。', by:'うずまきナルト', src:'NARUTO'},
+  {t:'努力できることが才能なんだ。', by:'マイト・ガイ', src:'NARUTO'},
+  {t:'人は誰かを思った時、初めて本物の強さを持つことができる。', by:'自来也', src:'NARUTO'},
+  {t:'ルールを破る者はクズかもしれない。だが、仲間を見捨てる者はそれ以上のクズだ。', by:'はたけカカシ', src:'NARUTO'},
+  {t:'天才とは、努力する才能を持った者のことだ。', by:'ロック・リー', src:'NARUTO'},
+  {t:'痛みを知る者だけが、本当に人に優しくできる。', by:'長門（ペイン）', src:'NARUTO'},
+  {t:'一度決めた言葉は曲げねぇ。それが俺の忍道だってばよ。', by:'うずまきナルト', src:'NARUTO'},
+  {t:'人は皆、自分の知識や認識を頼りに生きている。', by:'うちはイタチ', src:'NARUTO'},
+  // ---- その他アニメ ----
+  {t:'諦めたら、そこで試合終了ですよ。', by:'安西先生', src:'SLAM DUNK'},
+  {t:'心を燃やせ。', by:'煉獄杏寿郎', src:'鬼滅の刃'},
+  {t:'頑張れ!! 人は心が原動力だから、心はどこまでも強くなれる!!', by:'我妻善逸', src:'鬼滅の刃'},
+  {t:'海賊王に、俺はなる！', by:'モンキー・D・ルフィ', src:'ONE PIECE'},
+  {t:'人の夢は終わらねェ！！', by:'黒ひげ', src:'ONE PIECE'},
+  {t:'立って歩け。前へ進め。あんたには立派な足がついてるじゃないか。', by:'エドワード・エルリック', src:'鋼の錬金術師'},
+  {t:'痛みなくして得られるものなど何もない。', by:'錬金術の教え', src:'鋼の錬金術師'},
+  {t:'やらないで後悔するより、やって後悔したほうがいい。', by:'坂田銀時', src:'銀魂'},
+  {t:'撃っていいのは、撃たれる覚悟のある奴だけだ。', by:'ルルーシュ', src:'コードギアス'},
+  {t:'逃げちゃダメだ。', by:'碇シンジ', src:'エヴァンゲリオン'},
+  // ---- 偉人 ----
+  {t:'天才とは、1%のひらめきと99%の努力である。', by:'トーマス・エジソン', src:'発明家'},
+  {t:'失敗ではない。うまくいかない方法を1万通り見つけただけだ。', by:'トーマス・エジソン', src:'発明家'},
+  {t:'ハングリーであれ。愚かであれ。', by:'スティーブ・ジョブズ', src:'実業家'},
+  {t:'小さなことを積み重ねるのが、とんでもないところへ行くただ一つの道。', by:'イチロー', src:'野球選手'},
+  {t:'失敗したところでやめてしまうから失敗になる。成功するまで続ければ、それは成功になる。', by:'松下幸之助', src:'実業家'},
+  {t:'成功とは、99%の失敗に支えられた1%だ。', by:'本田宗一郎', src:'実業家'},
+  {t:'やる気のある者は機会を見つけ、やる気のない者は言い訳を見つける。', by:'リンカーン', src:'政治家'},
+  {t:'夢を見ることができれば、それは実現できる。', by:'ウォルト・ディズニー', src:'実業家'},
+  {t:'明日死ぬかのように生きろ。永遠に生きるかのように学べ。', by:'マハトマ・ガンジー', src:'思想家'},
+  {t:'未来を予測する最善の方法は、それを創り出すことだ。', by:'ピーター・ドラッカー', src:'経営学者'},
+  {t:'困難の中にこそ、チャンスがある。', by:'アインシュタイン', src:'物理学者'},
+  {t:'人生で大切なのは、転ばないことではなく、転ぶたびに起き上がること。', by:'ネルソン・マンデラ', src:'政治家'},
+  {t:'忍耐は苦い。しかし、その実は甘い。', by:'野口英世', src:'医学者'},
+  {t:'苦悩を突き抜けて、歓喜に至れ。', by:'ベートーヴェン', src:'音楽家'},
+  {t:'希望とは、目覚めている人間が見る夢である。', by:'アリストテレス', src:'哲学者'},
+  {t:'世の人は我を何とも言わば言え、我が成すことは我のみぞ知る。', by:'坂本龍馬', src:'幕末志士'},
+  {t:'為せば成る、為さねば成らぬ何事も。', by:'上杉鷹山', src:'米沢藩主'},
+  {t:'チャンスは、苦境のど真ん中にある。', by:'アインシュタイン', src:'物理学者'},
+];
+
+/* ============================================================
+   状態管理
+============================================================ */
+const KEY = 'visioncampus_tasks_v1';
+const KEY_ME = 'visioncampus_me_v1';
+let state = load();
+let me = localStorage.getItem(KEY_ME) || 'take';
+let currentScreen = 'home';
+let editingId = null;     // 編集中タスクID
+let pendingDoneId = null; // 時間入力待ちタスクID
+let hoursValue = 1.0;
+let range = 'today';      // メンバー画面の表示範囲
+let period = 'week';      // 集計画面の期間
+let statsMember = null;   // 集計画面で見ているメンバー
+let navStack = [];
+
+// 旧バージョン（ユーザー削除前）からのデータ移行
+function migrate(){
+  if(!MEMBERS.find(m=>m.id===me)) me='take';
+  const before=state.tasks.length;
+  state.tasks=state.tasks.filter(t=>MEMBERS.find(m=>m.id===t.member)); // 存在しないメンバーのタスクを除去
+  if(state.tasks.length!==before) save();
+  localStorage.setItem(KEY_ME,me);
+}
+migrate();
+
+function load(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || {tasks:[]}; }
+  catch(e){ return {tasks:[]}; }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+/* date helpers */
+function todayStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function weekStart(){ const d=new Date(); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return todayStr(d); }
+function monthStart(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'; }
+function fmtDateLabel(ds){ const [y,mo,da]=ds.split('-').map(Number); const wd=['日','月','火','水','木','金','土'][new Date(y,mo-1,da).getDay()]; return `${mo}/${da}（${wd}）`; }
+function fmtHeaderDate(){ const d=new Date(); const wd=['日','月','火','水','木','金','土'][d.getDay()]; return (d.getMonth()+1)+'/'+d.getDate()+' ('+wd+')'; }
+function member(id){ return MEMBERS.find(m=>m.id===id) || MEMBERS[0]; }
+
+/* worktime format */
+function fmtMin(min){
+  const h=Math.floor(min/60), m=Math.round(min%60);
+  return {h,m};
+}
+function hoursToMin(h){ return Math.round(h*60); }
+
+/* ============================================================
+   レンダリング
+============================================================ */
+function avatarHTML(m, withDot, dotColor){
+  const initial = m.name.slice(0,1);
+  return `<div class="ava" style="background:${m.color}">${initial}${withDot?`<span class="dot" style="background:${dotColor||'#2EB872'}"></span>`:''}</div>`;
+}
+function badge(status){
+  if(status==='完了') return '<span class="badge b-done">完了</span>';
+  if(status==='進行中') return '<span class="badge b-doing">進行中</span>';
+  return '<span class="badge b-todo">未着手</span>';
+}
+
+function myTodayTasks(){
+  return state.tasks.filter(t=>t.member===me && t.date===todayStr());
+}
+
+function renderHome(){
+  document.getElementById('homeDateBadge').textContent = fmtHeaderDate();
+  document.getElementById('greet').textContent = `おはようございます、${member(me).name}さん！`;
+  // my tasks
+  const tasks = myTodayTasks();
+  const box = document.getElementById('myTasks');
+  if(tasks.length===0){
+    box.innerHTML = `<div class="empty"><div class="em">📝</div>今日のタスクはまだありません。<br>「＋ 追加」から登録しましょう。</div>`;
+  }else{
+    box.innerHTML = tasks.map(t=>taskCardHTML(t)).join('');
+  }
+  // worktime
+  const min = tasks.filter(t=>t.status==='完了').reduce((s,t)=>s+(t.actualMin||0),0);
+  const {h,m}=fmtMin(min);
+  document.getElementById('myWorktime').innerHTML = `${h}<small>時間</small>${m}<small>分</small>`;
+  // member strip
+  const strip = document.getElementById('memberStrip');
+  strip.innerHTML = MEMBERS.map(mm=>{
+    const cnt = state.tasks.filter(t=>t.member===mm.id && t.date===todayStr()).length;
+    const allDone = cnt>0 && state.tasks.filter(t=>t.member===mm.id && t.date===todayStr()).every(t=>t.status==='完了');
+    const dot = cnt===0 ? '#CCC' : (allDone ? '#2EB872' : '#F5A623');
+    return `<div class="mavatar" onclick="go('members')">${avatarHTML(mm,true,dot)}<div class="nm">${mm.name}</div><div class="ct">${cnt}件</div></div>`;
+  }).join('');
+}
+
+function taskCardHTML(t){
+  const done = t.status==='完了';
+  let sub = '';
+  if(done && t.actualMin!=null){ const {h,m}=fmtMin(t.actualMin); sub=`稼働 ${h>0?h+'時間':''}${m}分`; }
+  else if(t.start){ sub = t.start+(t.end?' - '+t.end:' -'); }
+  const cat = t.cat ? `<span class="cat-pill"><span class="cat-dot" style="background:${CAT_COLORS[t.cat]||'#ccc'}"></span>${t.cat}</span>` : '';
+  return `<div class="task ${done?'done':''}">
+    <div class="check ${done?'on':''}" onclick="toggleDone('${t.id}',event)">${done?'✓':''}</div>
+    <div class="task-body" onclick="editTask('${t.id}')">
+      <div class="task-name ${done?'struck':''}">${esc(t.name)}</div>
+      <div class="task-sub">${sub} ${cat}</div>
+    </div>
+    ${badge(t.status)}
+    <div class="chev" onclick="editTask('${t.id}')">›</div>
+  </div>`;
+}
+
+function renderMembers(){
+  const box = document.getElementById('memberList');
+  let html = '';
+  const ws = weekStart();
+  MEMBERS.forEach(mm=>{
+    let list = state.tasks.filter(t=>t.member===mm.id);
+    if(range==='today') list=list.filter(t=>t.date===todayStr());
+    else if(range==='week') list=list.filter(t=>t.date>=ws);
+    list.sort((a,b)=>(a.date<b.date?1:a.date>b.date?-1:0)||(a.start>b.start?1:-1));
+    html += `<div class="mgroup">
+      <div class="mgroup-head">${avatarHTML(mm,false)}<div class="nm">${mm.name}</div><div class="ct">${list.length}件</div></div>`;
+    if(list.length===0){
+      html += `<div style="font-size:13px;color:#BBB;padding:4px 4px 10px">タスクなし</div>`;
+    }else{
+      html += list.map(t=>{
+        const done=t.status==='完了';
+        let tm = done && t.actualMin!=null ? (()=>{const {h,m}=fmtMin(t.actualMin);return (h>0?h+'h':'')+m+'m';})() : (t.end? '〜'+t.end : (t.start||''));
+        const showDate = range!=='today' ? `<span class="tm">${t.date.slice(5)}</span>` : '';
+        return `<div class="mini-task">
+          <div class="mc ${done?'on':''}">${done?'✓':''}</div>
+          <div class="mn ${done?'struck':''}">${esc(t.name)}</div>
+          ${badge(t.status)}
+          ${showDate}<span class="tm">${tm}</span>
+        </div>`;
+      }).join('');
+    }
+    html += `</div>`;
+  });
+  box.innerHTML = html;
+}
+
+function setPeriod(p){
+  period=p;
+  document.querySelectorAll('#screen-stats .tab').forEach(t=>t.classList.toggle('on',t.dataset.period===p));
+  renderStats();
+}
+function setStatsMember(id){ statsMember=id; renderStats(); }
+
+function renderStats(){
+  if(!statsMember || !MEMBERS.find(m=>m.id===statsMember)) statsMember=me;
+  // メンバー選択チップ
+  document.getElementById('statsMembers').innerHTML = MEMBERS.map(mm=>
+    `<div class="mchip ${mm.id===statsMember?'on':''}" onclick="setStatsMember('${mm.id}')">
+       <div class="ava" style="background:${mm.color}">${mm.name.slice(0,1)}</div>${mm.name}
+     </div>`).join('');
+  const start = period==='week'?weekStart():period==='month'?monthStart():'0000-00-00';
+  const all  = state.tasks.filter(t=>t.member===statsMember && t.date>=start);
+  const done = all.filter(t=>t.status==='完了');
+  const totMin = done.reduce((s,t)=>s+(t.actualMin||0),0);
+  const tot = fmtMin(totMin);
+  let html='';
+  // サマリーカード
+  html += `<div class="stat-card"><div class="stat-top">
+    <div class="stat-box"><div class="v">${tot.h}<small>時間</small>${tot.m}<small>分</small></div><div class="l">合計稼働時間</div></div>
+    <div class="stat-div"></div>
+    <div class="stat-box"><div class="v ink">${done.length}<small>件</small></div><div class="l">完了タスク（全${all.length}件）</div></div>
+  </div>`;
+  // カテゴリ別内訳
+  const catMin={};
+  done.forEach(t=>{ const c=t.cat||'その他'; catMin[c]=(catMin[c]||0)+(t.actualMin||0); });
+  const cats=Object.keys(catMin).filter(c=>catMin[c]>0).sort((a,b)=>catMin[b]-catMin[a]);
+  if(cats.length){
+    const max=Math.max(...cats.map(c=>catMin[c]));
+    html+=`<div class="cat-bars">`;
+    cats.forEach(c=>{ const f=fmtMin(catMin[c]); const w=Math.max(6,catMin[c]/max*100);
+      html+=`<div class="cat-bar-row"><div class="cn">${c}</div>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${w}%;background:${CAT_COLORS[c]||'#999'}"></div></div>
+        <div class="cv">${f.h>0?f.h+'h':''}${f.m}m</div></div>`;
+    });
+    html+=`</div>`;
+  }
+  html+=`</div>`; // /stat-card
+  // 完了タスク一覧（日付ごと）
+  const who = statsMember===me ? 'あなた' : member(statsMember).name+'さん';
+  html+=`<div class="section-label">${who}が完了したタスク</div>`;
+  if(done.length===0){
+    html+=`<div class="empty"><div class="em">📭</div>この期間の完了タスクはまだありません。</div>`;
+  }else{
+    const byDate={};
+    done.forEach(t=>{ (byDate[t.date]=byDate[t.date]||[]).push(t); });
+    Object.keys(byDate).sort().reverse().forEach(d=>{
+      html+=`<div class="stat-date-grp"><div class="dh">${fmtDateLabel(d)}</div>`;
+      byDate[d].forEach(t=>{ const f=fmtMin(t.actualMin||0);
+        html+=`<div class="stat-task"><span class="st-dot" style="background:${CAT_COLORS[t.cat]||'#ccc'}"></span>
+          <span class="st-n">${esc(t.name)}</span>
+          <span class="st-t">${f.h>0?f.h+'時間':''}${f.m}分</span></div>`;
+      });
+      html+=`</div>`;
+    });
+  }
+  document.getElementById('statsBody').innerHTML=html;
+}
+
+function renderSettings(){
+  document.getElementById('quoteCount').textContent = QUOTES.length;
+  const box = document.getElementById('settingsMembers');
+  box.innerHTML = MEMBERS.map(mm=>`
+    <div class="set-row" onclick="setMe('${mm.id}')">
+      ${avatarHTML(mm,false)}
+      <div class="sn">${mm.name}</div>
+      ${mm.id===me?'<span class="pcheck">✓</span>':''}
+    </div>`).join('');
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ============================================================
+   ナビゲーション
+============================================================ */
+function go(screen, push=true){
+  if(push && screen!==currentScreen) navStack.push(currentScreen);
+  currentScreen = screen;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  // top bar config
+  const back=document.getElementById('backBtn'), brand=document.getElementById('brandLogo'),
+        save=document.getElementById('saveLink'), bell=document.getElementById('bellBtn'),
+        tt=document.getElementById('topTitleText');
+  const titles={
+    home:'今日 '+fmtHeaderDate(), stats:'タスク集計', members:'メンバーのタスク',
+    add:(editingId?'タスクを編集':'タスクを追加'), settings:'設定', complete:'お疲れさまでした'
+  };
+  tt.textContent = titles[screen]||'';
+  // home はロゴ表示、それ以外は戻るボタン表示
+  const isHome = screen==='home';
+  brand.style.display = isHome?'flex':'none';
+  back.style.display  = isHome?'none':'block';
+  bell.style.display  = isHome?'flex':'none';
+  save.style.display  = screen==='add'?'block':'none';
+  // 画面ごとの描画
+  if(screen==='home') renderHome();
+  else if(screen==='stats') renderStats();
+  else if(screen==='members') renderMembers();
+  else if(screen==='settings') renderSettings();
+  // nav highlight
+  const navMap={home:'home',stats:'stats',members:'members',settings:'settings',add:'home',complete:'home'};
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.nav===navMap[screen]));
+  window.scrollTo(0,0);
+}
+function goBack(){
+  const prev = navStack.pop() || 'home';
+  editingId=null;
+  go(prev,false);
+}
+
+/* ============================================================
+   タスク操作
+============================================================ */
+function openAdd(){
+  editingId=null;
+  document.getElementById('f-name').value='';
+  document.getElementById('f-content').value='';
+  document.getElementById('f-start').value='09:00';
+  document.getElementById('f-end').value='12:00';
+  document.getElementById('f-cat').value='';
+  document.getElementById('editExtra').style.display='none';
+  updateCounter();
+  go('add');
+}
+function editTask(id){
+  const t=state.tasks.find(x=>x.id===id); if(!t) return;
+  editingId=id;
+  document.getElementById('f-name').value=t.name;
+  document.getElementById('f-content').value=t.content||'';
+  document.getElementById('f-start').value=t.start||'09:00';
+  document.getElementById('f-end').value=t.end||'12:00';
+  document.getElementById('f-cat').value=t.cat||'';
+  document.getElementById('editExtra').style.display='block';
+  updateCounter();
+  go('add');
+}
+function updateCounter(){ document.getElementById('nameCount').textContent=document.getElementById('f-name').value.length; }
+
+function submitTask(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){ alert('タスク名を入力してください'); return; }
+  const data={
+    name,
+    content:document.getElementById('f-content').value.trim(),
+    start:document.getElementById('f-start').value,
+    end:document.getElementById('f-end').value,
+    cat:document.getElementById('f-cat').value,
+  };
+  if(editingId){
+    const t=state.tasks.find(x=>x.id===editingId);
+    Object.assign(t,data);
+  }else{
+    state.tasks.push({id:uid(),member:me,date:todayStr(),status:'未着手',actualMin:null,...data});
+  }
+  save();
+  editingId=null;
+  goBack();
+}
+function deleteCurrent(){
+  if(!editingId) return;
+  if(!confirm('このタスクを削除しますか？')) return;
+  state.tasks=state.tasks.filter(t=>t.id!==editingId);
+  save(); editingId=null; goBack();
+}
+
+function toggleDone(id,ev){
+  if(ev) ev.stopPropagation();
+  const t=state.tasks.find(x=>x.id===id); if(!t) return;
+  if(t.status==='完了'){
+    // 未完了に戻す
+    t.status='進行中'; t.actualMin=null; save(); refresh();
+  }else{
+    // 時間入力シートを開く
+    pendingDoneId=id;
+    // 予定時間から初期値を推定
+    let init=1.0;
+    if(t.start && t.end){
+      const [sh,sm]=t.start.split(':').map(Number), [eh,em]=t.end.split(':').map(Number);
+      let diff=(eh*60+em)-(sh*60+sm); if(diff>0) init=Math.max(0.5,Math.round(diff/30)/2);
+    }
+    hoursValue=init;
+    document.getElementById('hoursVal').textContent=hoursValue.toFixed(1);
+    document.getElementById('hoursTitle').textContent=`「${t.name}」かかった時間は？`;
+    document.getElementById('hoursOverlay').classList.add('show');
+  }
+}
+function adjHours(d){ hoursValue=Math.max(0.5,Math.round((hoursValue+d)*2)/2); document.getElementById('hoursVal').textContent=hoursValue.toFixed(1); }
+function confirmHours(){
+  const t=state.tasks.find(x=>x.id===pendingDoneId); if(t){ t.status='完了'; t.actualMin=hoursToMin(hoursValue); save(); }
+  closeHours();
+  refresh();
+  checkComplete();
+}
+function closeHours(){ document.getElementById('hoursOverlay').classList.remove('show'); pendingDoneId=null; }
+
+/* 全完了チェック */
+function checkComplete(force){
+  const tasks=myTodayTasks();
+  const allDone = tasks.length>0 && tasks.every(t=>t.status==='完了');
+  if(allDone || force){
+    if(tasks.length===0 && force){ alert('今日のタスクがありません'); return; }
+    const min=tasks.filter(t=>t.status==='完了').reduce((s,t)=>s+(t.actualMin||0),0);
+    const {h,m}=fmtMin(min);
+    document.getElementById('totWork').innerHTML=`${h}<small>時間</small>${m}<small>分</small>`;
+    showRandomQuote();
+    spawnConfetti();
+    go('complete');
+  }
+}
+
+/* ============================================================
+   名言
+============================================================ */
+function showRandomQuote(){
+  const q=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  document.getElementById('quoteText').textContent=`「${q.t}」`;
+  document.getElementById('quoteBy').textContent=`— ${q.by}（${q.src}）`;
+}
+function showRandomQuoteAlert(){
+  const q=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  alert(`「${q.t}」\n\n— ${q.by}（${q.src}）`);
+}
+function spawnConfetti(){
+  const box=document.getElementById('confetti'); box.innerHTML='';
+  const colors=['#FF7A1A','#FF7BA3','#3D7DFF','#2EB872','#F5A623','#8B5CF6'];
+  for(let i=0;i<40;i++){
+    const c=document.createElement('div'); c.className='conf';
+    c.style.left=Math.random()*100+'%';
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.5+Math.random()*1.5)+'s';
+    c.style.animationDelay=(Math.random()*1.2)+'s';
+    box.appendChild(c);
+  }
+}
+
+/* ============================================================
+   メンバー切替 / 範囲 / リセット
+============================================================ */
+function setMe(id){ me=id; statsMember=id; localStorage.setItem(KEY_ME,id); renderSettings(); renderHome(); }
+function setRange(r){
+  range=r;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.range===r));
+  renderMembers();
+}
+function resetToday(){
+  if(!confirm('今日の全メンバーのタスクを削除しますか？')) return;
+  state.tasks=state.tasks.filter(t=>t.date!==todayStr());
+  save(); alert('削除しました'); go('home');
+}
+function resetAll(){
+  if(!confirm('全データを完全に削除します。よろしいですか？')) return;
+  state={tasks:[]}; save(); alert('リセットしました'); go('home');
+}
+function refresh(){
+  if(currentScreen==='home') renderHome();
+  else if(currentScreen==='members') renderMembers();
+  else if(currentScreen==='stats') renderStats();
+}
+
+/* ============================================================
+   初期データ（初回のみ・スクショ再現のサンプル）
+============================================================ */
+function seedIfEmpty(){
+  if(state.tasks.length>0) return;
+  const d=todayStr();
+  const seed=[
+    {member:'take',name:'UIデザイン作成',start:'09:00',end:'12:00',cat:'デザイン',status:'進行中'},
+    {member:'take',name:'要件定義ミーティング',start:'10:00',end:'11:30',cat:'会議',status:'完了',actualMin:90},
+    {member:'take',name:'API設計',start:'13:00',end:'15:00',cat:'設計',status:'進行中'},
+    {member:'take',name:'仕様書作成',start:'14:00',end:'17:00',cat:'ドキュメント',status:'未着手'},
+    {member:'yui',name:'フロントエンド実装',start:'13:00',end:'16:00',cat:'開発',status:'進行中'},
+    {member:'yui',name:'バグ修正',start:'16:00',end:'18:00',cat:'開発',status:'未着手'},
+    {member:'kane',name:'DB設計',start:'09:00',end:'11:30',cat:'設計',status:'完了',actualMin:150},
+    {member:'kane',name:'テーブル作成',start:'13:00',end:'15:00',cat:'開発',status:'進行中'},
+    {member:'kane',name:'データ投入',start:'15:00',end:'17:00',cat:'開発',status:'未着手'},
+    {member:'souta',name:'テスト・品質確認',start:'14:00',end:'16:00',cat:'テスト',status:'進行中'},
+    {member:'souta',name:'ドキュメント作成',start:'16:00',end:'18:00',cat:'ドキュメント',status:'未着手'},
+    {member:'moriyama',name:'進捗レビュー',start:'15:00',end:'16:00',cat:'会議',status:'未着手'},
+  ];
+  seed.forEach(s=>state.tasks.push({id:uid(),date:d,content:'',actualMin:null,...s}));
+  save();
+}
+
+/* ============================================================
+   起動
+============================================================ */
+seedIfEmpty();
+go('home',false);
+</script>
+</body>
+</html>
