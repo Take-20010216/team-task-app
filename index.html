@@ -92,6 +92,8 @@
   .b-done{background:var(--green-soft);color:var(--green);}
   .b-todo{background:var(--gray-soft);color:#999;}
   .chev{color:#CFCFCF;font-size:18px;}
+  .del-btn{border:none;background:transparent;font-size:17px;padding:6px 2px 6px 8px;line-height:1;flex-shrink:0;opacity:.55;}
+  .del-btn:active{transform:scale(.88);opacity:1;}
   /* ---------- worktime card ---------- */
   .worktime{
     background:var(--card);border-radius:16px;padding:16px;margin:14px 0 8px;
@@ -594,7 +596,7 @@ function taskCardHTML(t){
       <div class="task-sub">${sub} ${cat}</div>
     </div>
     ${badge(t.status)}
-    <div class="chev" onclick="editTask('${t.id}')">›</div>
+    <button class="del-btn" onclick="deleteTask('${t.id}',event)" aria-label="削除">🗑️</button>
   </div>`;
 }
 
@@ -796,6 +798,13 @@ function deleteCurrent(){
   if(!confirm('このタスクを削除しますか？')) return;
   state.tasks=state.tasks.filter(t=>t.id!==editingId);
   save(); editingId=null; goBack();
+}
+function deleteTask(id,ev){
+  if(ev) ev.stopPropagation();
+  const t=state.tasks.find(x=>x.id===id); if(!t) return;
+  if(!confirm(`「${t.name}」を削除しますか？`)) return;
+  state.tasks=state.tasks.filter(x=>x.id!==id);
+  save(); refresh();
 }
 
 function toggleDone(id,ev){
