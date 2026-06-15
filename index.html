@@ -255,6 +255,7 @@
     <div class="brand" id="brandLogo">Vision<br>Campus</div>
     <div class="title"><span id="topTitleText">今日</span></div>
     <button class="save-link" id="saveLink" style="display:none" onclick="submitTask()">保存</button>
+    <span id="syncDot" title="接続中…" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#F5A623;margin:0 4px;flex:0 0 auto;"></span>
     <button class="icon-btn" id="bellBtn">🔔</button>
   </div>
 
@@ -496,7 +497,7 @@ const QUOTES = [
 /* ============================================================
    状態管理
 ============================================================ */
-const KEY = 'visioncampus_tasks_v1';
+const KEY = 'visioncampus_tasks_v2';   // v2: クラウド同期版（旧ローカルデータは無視）
 const KEY_ME = 'visioncampus_me_v1';
 let state = load();
 let me = localStorage.getItem(KEY_ME) || 'take';
@@ -525,6 +526,22 @@ function load(){
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+/* ---- クラウド同期（Firestore）連携。module 側が window.fb / window.CLOUD_READY を用意する ---- */
+function cloudOn(){ return !!(window.CLOUD_READY && window.fb); }
+// Firestore のスナップショットを受け取り、全端末で同じ状態にする
+window.applyCloudTasks = function(tasks, fromCache){
+  state.tasks = tasks;
+  save();                 // オフライン用キャッシュ
+  setSync(fromCache ? 'offline' : 'ok');
+  refresh();
+};
+// 同期状態インジケータ（トップバーの小さな丸）
+window.setSync = function(s){
+  const el=document.getElementById('syncDot'); if(!el) return;
+  const map={connecting:['#F5A623','接続中…'],ok:['#2EB872','同期中'],offline:['#F5A623','オフライン（変更は後で同期されます）'],error:['#E5484D','同期エラー']};
+  const v=map[s]||map.connecting; el.style.background=v[0]; el.title=v[1];
+};
 
 /* date helpers */
 function todayStr(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -785,26 +802,34 @@ function submitTask(){
   };
   if(editingId){
     const t=state.tasks.find(x=>x.id===editingId);
-    Object.assign(t,data);
+    if(t) Object.assign(t,data);            // 楽観的更新
+    save();
+    if(cloudOn()) window.fb.update(editingId, data);
   }else{
-    state.tasks.push({id:uid(),member:me,date:todayStr(),status:'未着手',actualMin:null,...data});
+    const t={member:me,date:todayStr(),status:'未着手',actualMin:null,...data};
+    if(cloudOn()){
+      window.fb.add(t);                     // 追加はスナップショットで反映
+    }else{
+      state.tasks.push({id:uid(),...t}); save();
+    }
   }
-  save();
   editingId=null;
   goBack();
 }
 function deleteCurrent(){
   if(!editingId) return;
   if(!confirm('このタスクを削除しますか？')) return;
-  state.tasks=state.tasks.filter(t=>t.id!==editingId);
-  save(); editingId=null; goBack();
+  const id=editingId; editingId=null;
+  state.tasks=state.tasks.filter(t=>t.id!==id); save();
+  if(cloudOn()) window.fb.del(id);
+  goBack();
 }
 function deleteTask(id,ev){
   if(ev) ev.stopPropagation();
   const t=state.tasks.find(x=>x.id===id); if(!t) return;
   if(!confirm(`「${t.name}」を削除しますか？`)) return;
-  state.tasks=state.tasks.filter(x=>x.id!==id);
-  save(); refresh();
+  state.tasks=state.tasks.filter(x=>x.id!==id); save(); refresh();
+  if(cloudOn()) window.fb.del(id);
 }
 
 function toggleDone(id,ev){
@@ -813,6 +838,7 @@ function toggleDone(id,ev){
   if(t.status==='完了'){
     // 未完了に戻す
     t.status='進行中'; t.actualMin=null; save(); refresh();
+    if(cloudOn()) window.fb.update(id,{status:'進行中',actualMin:null});
   }else{
     // 時間入力シートを開く
     pendingDoneId=id;
@@ -830,7 +856,12 @@ function toggleDone(id,ev){
 }
 function adjHours(d){ hoursValue=Math.max(0.5,Math.round((hoursValue+d)*2)/2); document.getElementById('hoursVal').textContent=hoursValue.toFixed(1); }
 function confirmHours(){
-  const t=state.tasks.find(x=>x.id===pendingDoneId); if(t){ t.status='完了'; t.actualMin=hoursToMin(hoursValue); save(); }
+  const id=pendingDoneId;
+  const t=state.tasks.find(x=>x.id===id);
+  if(t){
+    t.status='完了'; t.actualMin=hoursToMin(hoursValue); save();   // 楽観的更新
+    if(cloudOn()) window.fb.update(id,{status:'完了',actualMin:t.actualMin});
+  }
   closeHours();
   refresh();
   checkComplete();
@@ -888,12 +919,17 @@ function setRange(r){
 }
 function resetToday(){
   if(!confirm('今日の全メンバーのタスクを削除しますか？')) return;
-  state.tasks=state.tasks.filter(t=>t.date!==todayStr());
-  save(); alert('削除しました'); go('home');
+  const ids=state.tasks.filter(t=>t.date===todayStr()).map(t=>t.id);
+  state.tasks=state.tasks.filter(t=>t.date!==todayStr()); save();
+  if(cloudOn()) window.fb.delMany(ids);
+  alert('削除しました'); go('home');
 }
 function resetAll(){
   if(!confirm('全データを完全に削除します。よろしいですか？')) return;
-  state={tasks:[]}; save(); alert('リセットしました'); go('home');
+  const ids=state.tasks.map(t=>t.id);
+  state={tasks:[]}; save();
+  if(cloudOn()) window.fb.delMany(ids);
+  alert('リセットしました'); go('home');
 }
 function refresh(){
   if(currentScreen==='home') renderHome();
@@ -928,8 +964,70 @@ function seedIfEmpty(){
 /* ============================================================
    起動
 ============================================================ */
-seedIfEmpty();
 go('home',false);
+</script>
+
+<!-- ============================================================
+     Firebase クラウド同期（リアルタイム・全端末共有）
+============================================================ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAVtAlGD6lD8qTuUEMO59h1UVeRkLs44bg",
+  authDomain: "team-task-app-15e11.firebaseapp.com",
+  projectId: "team-task-app-15e11",
+  storageBucket: "team-task-app-15e11.firebasestorage.app",
+  messagingSenderId: "670721678890",
+  appId: "1:670721678890:web:0acce4d04be3d8a1596d53"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+let db;
+try {
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch(e){
+  db = initializeFirestore(app, {});   // 永続キャッシュ非対応環境のフォールバック
+}
+const tasksCol = collection(db, 'tasks');
+const stripId = (t)=>{ const {id, ...rest}=t; return rest; };
+
+// classic 側から呼ぶ書き込みAPI
+window.fb = {
+  add:     (t)=> addDoc(tasksCol, stripId(t)),
+  update:  (id,patch)=> updateDoc(doc(db,'tasks',id), patch),
+  del:     (id)=> deleteDoc(doc(db,'tasks',id)),
+  delMany: async (ids)=>{ if(!ids||!ids.length) return; const b=writeBatch(db); ids.forEach(id=>b.delete(doc(db,'tasks',id))); await b.commit(); },
+};
+
+window.setSync && window.setSync('connecting');
+
+signInAnonymously(auth).catch(err=>{
+  console.error('匿名ログイン失敗:', err);
+  window.setSync && window.setSync('error');
+});
+
+onAuthStateChanged(auth, (user)=>{
+  if(!user) return;
+  window.CLOUD_READY = true;
+  onSnapshot(tasksCol,
+    (snap)=>{
+      const tasks=[];
+      snap.forEach(d=> tasks.push({ id:d.id, ...d.data() }));
+      window.applyCloudTasks(tasks, snap.metadata.fromCache);
+    },
+    (err)=>{ console.error('同期エラー:', err); window.setSync && window.setSync('error'); }
+  );
+});
+
+window.addEventListener('online',  ()=> window.setSync && window.setSync(window.CLOUD_READY?'ok':'connecting'));
+window.addEventListener('offline', ()=> window.setSync && window.setSync('offline'));
 </script>
 </body>
 </html>
